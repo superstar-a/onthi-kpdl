@@ -1,0 +1,88 @@
+import { ChapterMeta } from '../types';
+
+export const CHAPTERS: ChapterMeta[] = [
+  {
+    id: 'ch1',
+    shortName: 'Chương 1',
+    title: 'Tổng quan về Khai phá Dữ liệu',
+    examWeight: 'Trắc nghiệm rất cao (~3–4 / 15 câu)',
+    examMcqCount: 3,
+    essayProbability: 'Tự luận: ~0% (thuần lý thuyết)',
+    scopeNote: 'FULL Chương 1: KDD 7 bước, CRISP-DM 6 pha, SEMMA, Tác vụ, Kiến trúc 6 thành phần, Thách thức.',
+    color: '#6366f1',
+  },
+  {
+    id: 'ch2',
+    shortName: 'Chương 2',
+    title: 'Mô tả Dữ liệu & Thống kê cơ bản',
+    examWeight: 'Trắc nghiệm cao (~2–3 / 15 câu)',
+    examMcqCount: 2,
+    essayProbability: 'Tự luận: ít (có thể là ý tính ngắn)',
+    scopeNote: 'THI: Data Objects, Attribute Types, Thống kê mô tả (Mean/Median/IQR/Outlier/Boxplot). KHÔNG THI: Visualization nâng cao.',
+    color: '#0ea5e9',
+  },
+  {
+    id: 'ch3',
+    shortName: 'Chương 3',
+    title: 'Tiền xử lý Dữ liệu',
+    examWeight: 'Trắc nghiệm cao (~3–4 / 15 câu)',
+    examMcqCount: 3,
+    essayProbability: 'Tự luận: có thể ra ý nhỏ (Binning / Chuẩn hóa)',
+    scopeNote: 'THI: Data Cleaning, Data Integration (Pearson, χ²), Data Transformation (Min-Max, Z-Score, Decimal). KHÔNG THI: Reduction, Discretization.',
+    color: '#10b981',
+  },
+  {
+    id: 'ch4',
+    shortName: 'Chương 4',
+    title: 'Luật kết hợp (Apriori & FP-Growth)',
+    examWeight: 'Trắc nghiệm (~1–2 câu) + Tự luận 95%',
+    examMcqCount: 2,
+    essayProbability: 'Tự luận: ~95% ra 1/4 câu (Apriori + Sinh luật mạnh)',
+    scopeNote: 'THI: Apriori tìm tập phổ biến & Sinh luật kết hợp mạnh. FP-Growth/ECLAT ôn nhanh để làm trắc nghiệm so sánh.',
+    color: '#f59e0b',
+  },
+  {
+    id: 'ch6',
+    shortName: 'Chương 6',
+    title: 'Phân lớp cơ bản (CART, Bayes, Đánh giá)',
+    examWeight: 'Trắc nghiệm (~2–3 câu) + Tự luận 95–100%',
+    examMcqCount: 2,
+    essayProbability: 'Tự luận: ~95–100% ra 1–2/4 câu (CART Gini / Naive Bayes Laplace / F1)',
+    scopeNote: 'THI: CART (Gini Index), Naive Bayes + Laplace Smoothing (+1 cả tiên nghiệm & điều kiện), Confusion Matrix, Precision/Recall/F1.',
+    color: '#ec4899',
+  },
+  {
+    id: 'ch7',
+    shortName: 'Chương 7',
+    title: 'Phân lớp nâng cao & Tập Thô (Rough Set)',
+    examWeight: 'Trắc nghiệm (~1–2 câu) + Tự luận 80–90%',
+    examMcqCount: 1,
+    essayProbability: 'Tự luận: ~80–90% ra 1/4 câu (IND(B), Xấp xỉ dưới/trên, Vùng biên, α)',
+    scopeNote: 'TRỌNG TÂM THI: Lý thuyết Tập Thô (Indiscernibility relation, Approximations). BBN/SVM/k-NN/NN ôn nhanh lý thuyết trắc nghiệm.',
+    color: '#8b5cf6',
+  },
+  {
+    id: 'ch9',
+    shortName: 'Chương 9',
+    title: 'Phân cụm (K-Means, AGNES) & Episode',
+    examWeight: 'Trắc nghiệm (~1–2 câu) + Tự luận 85–95%',
+    examMcqCount: 2,
+    essayProbability: 'Tự luận: ~85–95% ra 1/4 câu (K-Means lặp hoặc AGNES + Dendrogram)',
+    scopeNote: 'TRỌNG TÂM THI: K-Means & Hierarchical Clustering AGNES (Single/Complete/Avg-link). Kèm câu hỏi Frequent Episode (EMMA) từ slide gốc.',
+    color: '#ef4444',
+  },
+  {
+    id: 'ml_basics',
+    shortName: 'MĐT101',
+    title: 'Trắc nghiệm Học máy cơ bản (File Word Phần II)',
+    examWeight: 'Tài liệu bổ trợ (40 câu Phần II file .docx)',
+    examMcqCount: 0,
+    essayProbability: 'Tham khảo mở rộng nền tảng Machine Learning',
+    scopeNote: 'Bộ 40 câu trắc nghiệm MĐT101 trong file Word bạn gửi (Khuôn T-E-P, Supervised/Unsupervised/RL, Train/Val/Test).',
+    color: '#64748b',
+  },
+];
+
+export const CHAPTER_MAP: Record<string, ChapterMeta> = Object.fromEntries(
+  CHAPTERS.map((c) => [c.id, c])
+);
