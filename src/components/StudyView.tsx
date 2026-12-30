@@ -708,7 +708,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
       </div>
 
       {/* QUESTION CARD */}
-      <div className="card" style={{ padding: 24 }}>
+      <div className="card question-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span
             className="badge"
@@ -797,7 +797,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
             <ChevronLeft size={16} /> Câu trước (←)
           </button>
 
-          <span style={{ fontSize: 12.5, color: '#94a3b8' }}>
+          <span className="kbd-hint" style={{ fontSize: 12.5, color: '#94a3b8' }}>
             {!isSubmitted
               ? 'Phím 1–4 hoặc A–D chọn nhanh • ← quay lại câu trước'
               : '← xem lại câu trước • Enter / → qua câu tiếp'}

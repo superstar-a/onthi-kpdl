@@ -101,7 +101,7 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          <nav className="nav-tabs" aria-label="Điều hướng chính">
+          <nav className="nav-tabs desktop-nav-tabs" aria-label="Điều hướng chính">
             <button
               type="button"
               className={`nav-tab ${activeTab === 'dashboard' ? 'active' : ''}`}
@@ -256,6 +256,53 @@ export const App: React.FC = () => {
         onSignIn={signIn}
         onSignUp={signUp}
       />
+
+      {/* THANH ĐIỀU HƯỚNG DƯỚI ĐÁY CHO ĐIỆN THOẠI */}
+      <nav className="mobile-bottom-nav" aria-label="Điều hướng di động">
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+          onClick={() => setActiveTab('dashboard')}
+        >
+          <LayoutDashboard size={19} />
+          <span>Tổng quan</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'study' ? 'active' : ''}`}
+          onClick={() => setActiveTab('study')}
+        >
+          <Brain size={19} />
+          <span>Học bài</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'wrong' ? 'active' : ''}`}
+          onClick={() => setActiveTab('wrong')}
+        >
+          <AlertCircle size={19} />
+          <span>Đã sai</span>
+          {weakCount > 0 && (
+            <span className="mobile-nav-badge">{weakCount > 99 ? '99+' : weakCount}</span>
+          )}
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'exam' ? 'active' : ''}`}
+          onClick={() => setActiveTab('exam')}
+        >
+          <ClipboardCheck size={19} />
+          <span>Thi thử</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'guide' ? 'active' : ''}`}
+          onClick={() => setActiveTab('guide')}
+        >
+          <BookOpen size={19} />
+          <span>Cẩm nang</span>
+        </button>
+      </nav>
     </div>
   );
 };

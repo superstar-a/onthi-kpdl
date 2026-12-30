@@ -547,7 +547,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
 
         <div className="exam-layout">
           {/* CÂU HỎI HIỆN TẠI */}
-          <div className="card" style={{ padding: 24 }}>
+          <div className="card question-card">
             <div
               style={{
                 display: 'flex',
@@ -639,7 +639,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
           </div>
 
           {/* BẢNG ĐIỀU HƯỚNG CÂU HỎI */}
-          <div className="card" style={{ position: 'sticky', top: 82 }}>
+          <div className="card exam-nav-card">
             <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>
               Danh sách câu hỏi
             </div>
