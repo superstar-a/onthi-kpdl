@@ -32,7 +32,7 @@ interface ExamViewProps {
   state: UserState;
   onRecordExamResult: (
     exam: ExamRecord,
-    answersMap: Record<string, { isCorrect: boolean }>
+    answersMap: Record<string, { isCorrect: boolean; wrongOptionText?: string }>
   ) => void;
   onPracticeWrongQuestions: (questionIds: string[], title: string) => void;
   onOpenChapterGuide: (chapterId: string) => void;
@@ -147,7 +147,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
     let correct = 0;
     const chapterBreakdown: Record<string, { total: number; correct: number }> = {};
     const wrongIds: string[] = [];
-    const answersMap: Record<string, { isCorrect: boolean }> = {};
+    const answersMap: Record<
+      string,
+      { isCorrect: boolean; wrongOptionText?: string }
+    > = {};
 
     examQuestions.forEach((item, idx) => {
       const picked = answers[idx];
@@ -161,7 +164,13 @@ export const ExamView: React.FC<ExamViewProps> = ({
       } else {
         wrongIds.push(item.question.id);
       }
-      answersMap[item.question.id] = { isCorrect: isRight };
+      answersMap[item.question.id] = {
+        isCorrect: isRight,
+        wrongOptionText:
+          !isRight && picked !== undefined
+            ? item.shuffledOptions[picked]
+            : undefined,
+      };
     });
 
     const elapsed = Math.max(1, totalDurationSec - secondsLeft);
