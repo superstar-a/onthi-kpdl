@@ -138,24 +138,15 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
 
         {/* THANH HÀNH ĐỘNG: GIẢI THÍCH ĐẾN KHI HIỂU */}
         {!reviewOnly && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              flexWrap: 'wrap',
-              paddingTop: 4,
-            }}
-          >
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="explain-actions-row">
+            <div className="explain-actions-group">
               {layer === 1 && (
                 <button
                   type="button"
                   className="btn btn-soft-primary btn-sm"
                   onClick={() => setLayer(2)}
                 >
-                  <HelpCircle size={15} /> Chưa hiểu rõ? Giải thích sâu & ví dụ hơn (H)
+                  <HelpCircle size={15} /> Chưa hiểu rõ? Giải thích sâu & ví dụ hơn
                 </button>
               )}
               {layer === 2 && (
@@ -164,7 +155,7 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
                   className="btn btn-soft-warning btn-sm"
                   onClick={() => setLayer(3)}
                 >
-                  <AlertTriangle size={15} /> Vẫn còn lấn cấn? Xem Bẫy thi & Mẹo nhớ (H)
+                  <AlertTriangle size={15} /> Vẫn lấn cấn? Xem Bẫy thi & Mẹo nhớ
                 </button>
               )}
               {onOpenChapterGuide && (
@@ -178,7 +169,7 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="explain-actions-group">
               {isCorrect && onMarkStillConfused && (
                 <button
                   type="button"
@@ -186,7 +177,7 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
                   onClick={onMarkStillConfused}
                   title="Nếu bạn chỉ đoán trúng hoặc chưa chắc chắn, bấm nút này để hệ thống cho làm lại sau!"
                 >
-                  <RotateCcw size={14} /> Đoán bừa / Chưa hiểu kỹ → Ôn lại
+                  <RotateCcw size={14} /> Đoán bừa / Chưa hiểu → Ôn lại
                 </button>
               )}
 
@@ -197,8 +188,8 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
                   onClick={onContinue}
                 >
                   {isCorrect
-                    ? 'Đã hiểu chắc → Câu tiếp (Enter)'
-                    : 'Đã hiểu lý do sai → Sẵn sàng làm lại sau (Enter)'}
+                    ? 'Đã hiểu chắc → Câu tiếp'
+                    : 'Đã hiểu → Tiếp tục (sẽ hỏi lại sau)'}
                 </button>
               )}
             </div>

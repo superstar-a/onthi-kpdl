@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   BookOpen,
   Brain,
   ClipboardCheck,
@@ -18,6 +19,7 @@ import { useAuth } from './hooks/useAuth';
 import { useStudyStore } from './hooks/useStudyStore';
 import { DashboardView } from './components/DashboardView';
 import { StudyLaunchRequest, StudyView } from './components/StudyView';
+import { WrongQuestionsView } from './components/WrongQuestionsView';
 import { ExamView } from './components/ExamView';
 import { GuideView } from './components/GuideView';
 import { AuthModal } from './components/AuthModal';
@@ -32,6 +34,7 @@ export const App: React.FC = () => {
     syncWithCloud,
     recordAnswer,
     markQuestionNeedsReview,
+    markQuestionCleared,
     recordExamResult,
     addStudySeconds,
     updateSettings,
@@ -98,7 +101,7 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          <nav className="nav-tabs" aria-label="Điều hướng chính">
+          <nav className="nav-tabs desktop-nav-tabs" aria-label="Điều hướng chính">
             <button
               type="button"
               className={`nav-tab ${activeTab === 'dashboard' ? 'active' : ''}`}
@@ -112,6 +115,13 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('study')}
             >
               <Brain size={16} /> Học & Củng cố
+            </button>
+            <button
+              type="button"
+              className={`nav-tab ${activeTab === 'wrong' ? 'active' : ''}`}
+              onClick={() => setActiveTab('wrong')}
+            >
+              <AlertCircle size={16} /> Mục đã sai
               {weakCount > 0 && <span className="nav-badge">{weakCount}</span>}
             </button>
             <button
@@ -195,6 +205,7 @@ export const App: React.FC = () => {
           <DashboardView
             state={state}
             onStartStudy={handleStartStudy}
+            onGoWrongTab={() => setActiveTab('wrong')}
             onGoExam={() => setActiveTab('exam')}
             onGoGuide={handleOpenChapterGuide}
             onUpdateSettings={updateSettings}
@@ -213,6 +224,17 @@ export const App: React.FC = () => {
             onAddStudySeconds={addStudySeconds}
             onOpenChapterGuide={handleOpenChapterGuide}
             onGoExam={() => setActiveTab('exam')}
+            onGoWrongTab={() => setActiveTab('wrong')}
+          />
+        )}
+
+        {activeTab === 'wrong' && (
+          <WrongQuestionsView
+            state={state}
+            onPracticeQuestions={handlePracticeWrongQuestions}
+            onMarkCleared={markQuestionCleared}
+            onOpenChapterGuide={handleOpenChapterGuide}
+            onStartSmartStudy={() => handleStartStudy('smart_adaptive')}
           />
         )}
 
@@ -234,6 +256,53 @@ export const App: React.FC = () => {
         onSignIn={signIn}
         onSignUp={signUp}
       />
+
+      {/* THANH ĐIỀU HƯỚNG DƯỚI ĐÁY CHO ĐIỆN THOẠI */}
+      <nav className="mobile-bottom-nav" aria-label="Điều hướng di động">
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+          onClick={() => setActiveTab('dashboard')}
+        >
+          <LayoutDashboard size={19} />
+          <span>Tổng quan</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'study' ? 'active' : ''}`}
+          onClick={() => setActiveTab('study')}
+        >
+          <Brain size={19} />
+          <span>Học bài</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'wrong' ? 'active' : ''}`}
+          onClick={() => setActiveTab('wrong')}
+        >
+          <AlertCircle size={19} />
+          <span>Đã sai</span>
+          {weakCount > 0 && (
+            <span className="mobile-nav-badge">{weakCount > 99 ? '99+' : weakCount}</span>
+          )}
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'exam' ? 'active' : ''}`}
+          onClick={() => setActiveTab('exam')}
+        >
+          <ClipboardCheck size={19} />
+          <span>Thi thử</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'guide' ? 'active' : ''}`}
+          onClick={() => setActiveTab('guide')}
+        >
+          <BookOpen size={19} />
+          <span>Cẩm nang</span>
+        </button>
+      </nav>
     </div>
   );
 };

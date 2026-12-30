@@ -66,6 +66,8 @@ export interface QuestionProgress {
   needsReview: boolean;
   /** Số lần người dùng bấm "Giải thích thêm / Vẫn chưa hiểu" */
   confusedCount: number;
+  /** Nội dung đáp án sai gần nhất người dùng đã chọn (để xem lại trong Mục đã sai) */
+  lastWrongOptionText?: string;
   lastAttemptAt: number;
   nextDueAt: number;
 }
@@ -94,4 +96,4 @@ export interface UserState {
   };
 }
 
-export type AppTab = 'dashboard' | 'study' | 'exam' | 'guide';
+export type AppTab = 'dashboard' | 'study' | 'wrong' | 'exam' | 'guide';

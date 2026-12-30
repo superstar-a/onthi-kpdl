@@ -32,7 +32,7 @@ interface ExamViewProps {
   state: UserState;
   onRecordExamResult: (
     exam: ExamRecord,
-    answersMap: Record<string, { isCorrect: boolean }>
+    answersMap: Record<string, { isCorrect: boolean; wrongOptionText?: string }>
   ) => void;
   onPracticeWrongQuestions: (questionIds: string[], title: string) => void;
   onOpenChapterGuide: (chapterId: string) => void;
@@ -147,7 +147,10 @@ export const ExamView: React.FC<ExamViewProps> = ({
     let correct = 0;
     const chapterBreakdown: Record<string, { total: number; correct: number }> = {};
     const wrongIds: string[] = [];
-    const answersMap: Record<string, { isCorrect: boolean }> = {};
+    const answersMap: Record<
+      string,
+      { isCorrect: boolean; wrongOptionText?: string }
+    > = {};
 
     examQuestions.forEach((item, idx) => {
       const picked = answers[idx];
@@ -161,7 +164,13 @@ export const ExamView: React.FC<ExamViewProps> = ({
       } else {
         wrongIds.push(item.question.id);
       }
-      answersMap[item.question.id] = { isCorrect: isRight };
+      answersMap[item.question.id] = {
+        isCorrect: isRight,
+        wrongOptionText:
+          !isRight && picked !== undefined
+            ? item.shuffledOptions[picked]
+            : undefined,
+      };
     });
 
     const elapsed = Math.max(1, totalDurationSec - secondsLeft);
@@ -538,7 +547,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
 
         <div className="exam-layout">
           {/* CÂU HỎI HIỆN TẠI */}
-          <div className="card" style={{ padding: 24 }}>
+          <div className="card question-card">
             <div
               style={{
                 display: 'flex',
@@ -630,7 +639,7 @@ export const ExamView: React.FC<ExamViewProps> = ({
           </div>
 
           {/* BẢNG ĐIỀU HƯỚNG CÂU HỎI */}
-          <div className="card" style={{ position: 'sticky', top: 82 }}>
+          <div className="card exam-nav-card">
             <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>
               Danh sách câu hỏi
             </div>

@@ -373,7 +373,12 @@ export function useStudyStore(user: User | null) {
   );
 
   const recordAnswer = useCallback(
-    (questionId: string, isCorrect: boolean, markedConfused = false) => {
+    (
+      questionId: string,
+      isCorrect: boolean,
+      markedConfused = false,
+      wrongOptionText?: string
+    ) => {
       let computedProgress: QuestionProgress | null = null;
       let nextStateSnapshot: UserState | null = null;
 
@@ -396,6 +401,11 @@ export function useStudyStore(user: User | null) {
           markedConfused,
           prev.settings.strictMasteryStreak
         );
+        if (!isCorrect && wrongOptionText) {
+          updatedProg.lastWrongOptionText = wrongOptionText;
+        } else if (isCorrect && !markedConfused) {
+          updatedProg.lastWrongOptionText = undefined;
+        }
         computedProgress = updatedProg;
 
         const nextState: UserState = {
@@ -462,10 +472,46 @@ export function useStudyStore(user: User | null) {
     [runCloudTask]
   );
 
+  const markQuestionCleared = useCallback(
+    (questionId: string) => {
+      let updatedRow: QuestionProgress | null = null;
+
+      setState((prev) => {
+        const existing = prev.progress[questionId];
+        if (!existing) return prev;
+        updatedRow = {
+          ...existing,
+          level: existing.streak >= prev.settings.strictMasteryStreak ? 'mastered' : 'learning',
+          needsReview: false,
+          lastWrongOptionText: undefined,
+          nextDueAt: Date.now() + 12 * 3600 * 1000,
+        };
+        return {
+          ...prev,
+          progress: {
+            ...prev.progress,
+            [questionId]: updatedRow,
+          },
+        };
+      });
+
+      runCloudTask(async (userId) => {
+        if (!supabase || !updatedRow) return;
+        const { error } = await supabase
+          .from('user_question_progress')
+          .upsert(progressToRow(userId, updatedRow), {
+            onConflict: 'user_id,question_id',
+          });
+        if (error) throw error;
+      });
+    },
+    [runCloudTask]
+  );
+
   const recordExamResult = useCallback(
     (
       exam: ExamRecord,
-      answersMap: Record<string, { isCorrect: boolean }>
+      answersMap: Record<string, { isCorrect: boolean; wrongOptionText?: string }>
     ) => {
       const normalizedExam: ExamRecord = { ...exam, id: ensureUuid(exam.id) };
       const touchedProgress: QuestionProgress[] = [];
@@ -481,6 +527,11 @@ export function useStudyStore(user: User | null) {
             false,
             prev.settings.strictMasteryStreak
           );
+          if (!res.isCorrect && res.wrongOptionText) {
+            updated.lastWrongOptionText = res.wrongOptionText;
+          } else if (res.isCorrect) {
+            updated.lastWrongOptionText = undefined;
+          }
           nextProgress[qId] = updated;
           touchedProgress.push(updated);
         }
@@ -659,6 +710,7 @@ export function useStudyStore(user: User | null) {
     syncWithCloud,
     recordAnswer,
     markQuestionNeedsReview,
+    markQuestionCleared,
     recordExamResult,
     addStudySeconds,
     updateSettings,

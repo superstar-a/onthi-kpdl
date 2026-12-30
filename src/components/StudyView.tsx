@@ -5,6 +5,8 @@ import {
   Brain,
   Calculator,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Filter,
   Flame,
   Layers,
@@ -33,14 +35,26 @@ export interface StudyLaunchRequest {
   nonce: number;
 }
 
+interface StepRecord {
+  selectedOption: number;
+  isSubmitted: boolean;
+  wasConfusedMarked?: boolean;
+}
+
 interface StudyViewProps {
   state: UserState;
   launchRequest: StudyLaunchRequest | null;
-  onRecordAnswer: (qId: string, isCorrect: boolean, markedConfused?: boolean) => void;
+  onRecordAnswer: (
+    qId: string,
+    isCorrect: boolean,
+    markedConfused?: boolean,
+    wrongOptionText?: string
+  ) => void;
   onMarkNeedsReview: (qId: string) => void;
   onAddStudySeconds: (sec: number) => void;
   onOpenChapterGuide: (chapterId: string) => void;
   onGoExam: () => void;
+  onGoWrongTab: () => void;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -53,13 +67,13 @@ export const StudyView: React.FC<StudyViewProps> = ({
   onAddStudySeconds,
   onOpenChapterGuide,
   onGoExam,
+  onGoWrongTab,
 }) => {
   const [queue, setQueue] = useState<ShuffledQuestion[]>([]);
   const [sessionTitle, setSessionTitle] = useState<string>('');
   const [activeMode, setActiveMode] = useState<StudyModeType | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [stepHistory, setStepHistory] = useState<Record<number, StepRecord>>({});
   const [sessionDone, setSessionDone] = useState(false);
 
   // Thống kê phiên hiện tại
@@ -141,8 +155,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
       setActiveMode(mode);
       setSessionTitle(title);
       setCurrentIndex(0);
-      setSelectedOption(null);
-      setIsSubmitted(false);
+      setStepHistory({});
       setSessionDone(false);
       setSessionStats({
         firstTryCorrect: 0,
@@ -156,7 +169,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
     [state]
   );
 
-  // Tự động khởi chạy nếu được điều hướng từ Dashboard hoặc ExamView
+  // Tự động khởi chạy nếu được điều hướng từ Dashboard, WrongQuestionsView hoặc ExamView
   const lastNonceRef = useRef<number>(-1);
   useEffect(() => {
     if (launchRequest && launchRequest.nonce !== lastNonceRef.current) {
@@ -170,6 +183,9 @@ export const StudyView: React.FC<StudyViewProps> = ({
   }, [launchRequest, startSession]);
 
   const currentItem = queue[currentIndex];
+  const currentStep = stepHistory[currentIndex];
+  const selectedOption = currentStep?.selectedOption ?? null;
+  const isSubmitted = currentStep?.isSubmitted ?? false;
 
   const enqueueRetryLater = useCallback(
     (item: ShuffledQuestion) => {
@@ -193,8 +209,11 @@ export const StudyView: React.FC<StudyViewProps> = ({
   const handleSelectOption = useCallback(
     (optIdx: number) => {
       if (isSubmitted || !currentItem) return;
-      setSelectedOption(optIdx);
-      setIsSubmitted(true);
+
+      setStepHistory((prev) => ({
+        ...prev,
+        [currentIndex]: { selectedOption: optIdx, isSubmitted: true },
+      }));
 
       const isCorrect = optIdx === currentItem.shuffledCorrectIndex;
       const qId = currentItem.question.id;
@@ -204,7 +223,8 @@ export const StudyView: React.FC<StudyViewProps> = ({
       const becameMastered =
         !wasMastered && isCorrect && nextStreak >= state.settings.strictMasteryStreak;
 
-      onRecordAnswer(qId, isCorrect, false);
+      const wrongText = !isCorrect ? currentItem.shuffledOptions[optIdx] : undefined;
+      onRecordAnswer(qId, isCorrect, false, wrongText);
 
       setSessionStats((s) => {
         const isFirst = !answeredFirstTimeIds.has(qId);
@@ -228,6 +248,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
     [
       isSubmitted,
       currentItem,
+      currentIndex,
       state.progress,
       state.settings.strictMasteryStreak,
       onRecordAnswer,
@@ -236,6 +257,12 @@ export const StudyView: React.FC<StudyViewProps> = ({
     ]
   );
 
+  const handleGoBack = useCallback(() => {
+    if (currentIndex > 0) {
+      setCurrentIndex((i) => i - 1);
+    }
+  }, [currentIndex]);
+
   const handleContinue = useCallback(() => {
     if (currentIndex + 1 >= queue.length) {
       const elapsed = Math.round((Date.now() - sessionStartRef.current) / 1000);
@@ -243,19 +270,34 @@ export const StudyView: React.FC<StudyViewProps> = ({
       setSessionDone(true);
     } else {
       setCurrentIndex((i) => i + 1);
-      setSelectedOption(null);
-      setIsSubmitted(false);
     }
   }, [currentIndex, queue.length, onAddStudySeconds]);
 
   const handleMarkStillConfused = useCallback(() => {
     if (!currentItem) return;
-    onMarkNeedsReview(currentItem.question.id);
-    enqueueRetryLater(currentItem);
+    if (!currentStep?.wasConfusedMarked) {
+      onMarkNeedsReview(currentItem.question.id);
+      enqueueRetryLater(currentItem);
+      setStepHistory((prev) => ({
+        ...prev,
+        [currentIndex]: {
+          selectedOption: prev[currentIndex]?.selectedOption ?? 0,
+          isSubmitted: true,
+          wasConfusedMarked: true,
+        },
+      }));
+    }
     handleContinue();
-  }, [currentItem, onMarkNeedsReview, enqueueRetryLater, handleContinue]);
+  }, [
+    currentItem,
+    currentStep,
+    currentIndex,
+    onMarkNeedsReview,
+    enqueueRetryLater,
+    handleContinue,
+  ]);
 
-  // Phím tắt tiện lợi: 1-4 / A-D để chọn đáp án, Enter để qua câu tiếp
+  // Phím tắt tiện lợi: 1-4 / A-D để chọn đáp án, Enter / ArrowRight để qua câu tiếp, ArrowLeft để quay lại câu trước
   useEffect(() => {
     if (!activeMode || sessionDone || !currentItem) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -264,6 +306,11 @@ export const StudyView: React.FC<StudyViewProps> = ({
         e.target instanceof HTMLTextAreaElement ||
         e.target instanceof HTMLSelectElement
       ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft' && currentIndex > 0) {
+        e.preventDefault();
+        handleGoBack();
         return;
       }
       if (!isSubmitted) {
@@ -282,14 +329,23 @@ export const StudyView: React.FC<StudyViewProps> = ({
           e.preventDefault();
           handleSelectOption(idx);
         }
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
         e.preventDefault();
         handleContinue();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeMode, sessionDone, currentItem, isSubmitted, handleSelectOption, handleContinue]);
+  }, [
+    activeMode,
+    sessionDone,
+    currentItem,
+    currentIndex,
+    isSubmitted,
+    handleGoBack,
+    handleSelectOption,
+    handleContinue,
+  ]);
 
   // ============ MÀN HÌNH CHỌN CHẾ ĐỘ HỌC ============
   if (!activeMode) {
@@ -315,7 +371,8 @@ export const StudyView: React.FC<StudyViewProps> = ({
             </h3>
             <p style={{ margin: '0 0 16px', fontSize: 13.5, color: '#475569' }}>
               Tự động <strong>bỏ qua câu bạn đã nắm vững</strong>, đẩy mạnh câu hay sai và các
-              chương còn yếu. Sai câu nào lập tức xếp làm lại sau 2–3 câu với đáp án xáo trộn!
+              chương còn yếu. Sai câu nào lập tức vào <strong>Mục đã sai</strong> và quay lại sau
+              2–3 câu!
             </p>
             <button
               type="button"
@@ -336,7 +393,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className={`badge ${weakCount > 0 ? 'badge-danger' : 'badge-success'}`}>
-                <AlertCircle size={13} /> {weakCount > 0 ? `${weakCount} câu đang chờ` : 'Sạch bóng câu sai!'}
+                <AlertCircle size={13} /> {weakCount > 0 ? `${weakCount} câu trong Mục đã sai` : 'Sạch bóng câu sai!'}
               </span>
               <span style={{ fontSize: 12, color: '#64748b' }}>Lặp đến khi hiểu</span>
             </div>
@@ -347,15 +404,26 @@ export const StudyView: React.FC<StudyViewProps> = ({
               Gom toàn bộ các câu bạn từng làm sai (từ lúc học & thi thử) hoặc bấm "Đoán bừa /
               Chưa hiểu kỹ". Luyện lặp đi lặp lại kèm giải thích 3 tầng cho đến khi thông suốt!
             </p>
-            <button
-              type="button"
-              className={`btn ${weakCount > 0 ? 'btn-danger' : 'btn-outline'}`}
-              disabled={weakCount === 0}
-              onClick={() => startSession('retry_weak')}
-            >
-              <RefreshCw size={15} />{' '}
-              {weakCount > 0 ? `Luyện ngay ${weakCount} câu sai` : 'Chưa có câu sai nào'}
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`btn ${weakCount > 0 ? 'btn-danger' : 'btn-outline'}`}
+                disabled={weakCount === 0}
+                onClick={() => startSession('retry_weak')}
+              >
+                <RefreshCw size={15} />{' '}
+                {weakCount > 0 ? `Luyện ngay ${weakCount} câu sai` : 'Chưa có câu sai nào'}
+              </button>
+              {weakCount > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-soft-danger"
+                  onClick={onGoWrongTab}
+                >
+                  Xem Mục đã sai
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Chế độ 3: Luyện Câu Tính Nhanh */}
@@ -508,7 +576,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
           Hoàn thành phiên: {sessionTitle}
         </h2>
         <p style={{ color: '#475569', margin: '0 0 22px', fontSize: 14.5 }}>
-          Mọi câu làm sai trong phiên đều đã được bạn đối chiếu và luyện lại thành công!
+          Mọi câu làm sai trong phiên đều đã được ghi nhận và luyện lại thành công!
         </p>
 
         <div
@@ -545,6 +613,15 @@ export const StudyView: React.FC<StudyViewProps> = ({
           >
             <Play size={15} /> Học tiếp phiên mới
           </button>
+          {weakCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-soft-danger"
+              onClick={onGoWrongTab}
+            >
+              <AlertCircle size={15} /> Xem Mục đã sai ({weakCount})
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-outline"
@@ -566,6 +643,8 @@ export const StudyView: React.FC<StudyViewProps> = ({
   const progressObj = state.progress[q.id];
   const isCorrect = selectedOption === currentItem.shuffledCorrectIndex;
   const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / queue.length) * 100);
+  const canJumpForward =
+    isSubmitted || stepHistory[currentIndex + 1] !== undefined;
 
   return (
     <div style={{ maxWidth: 840, margin: '0 auto' }}>
@@ -597,14 +676,20 @@ export const StudyView: React.FC<StudyViewProps> = ({
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, flexWrap: 'wrap' }}>
           <span className="badge badge-neutral">
             Câu {currentIndex + 1} / {queue.length}
           </span>
-          {sessionStats.retriedCount > 0 && (
-            <span className="badge badge-warning">
-              <RefreshCw size={12} /> Làm lại: {sessionStats.retriedCount}
-            </span>
+          {weakCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-soft-danger btn-sm"
+              style={{ padding: '3px 10px', fontSize: 12, borderRadius: 999 }}
+              onClick={onGoWrongTab}
+              title="Mở Mục đã sai để xem lại tất cả các câu đã sai"
+            >
+              <AlertCircle size={12} /> Mục đã sai ({weakCount})
+            </button>
           )}
           {sessionStats.newlyMastered > 0 && (
             <span className="badge badge-success">
@@ -623,7 +708,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
       </div>
 
       {/* QUESTION CARD */}
-      <div className="card" style={{ padding: 24 }}>
+      <div className="card question-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span
             className="badge"
@@ -689,11 +774,46 @@ export const StudyView: React.FC<StudyViewProps> = ({
           })}
         </div>
 
-        {!isSubmitted && (
-          <div style={{ marginTop: 14, fontSize: 12.5, color: '#94a3b8' }}>
-            Mẹo: Nhấn phím <strong>1–4</strong> hoặc <strong>A–D</strong> để chọn nhanh đáp án.
-          </div>
-        )}
+        {/* THANH ĐIỀU HƯỚNG BACK / NEXT (LUÔN HIỂN THỊ ĐỂ LỠ BẤM QUA VẪN BACK LẠI ĐƯỢC) */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            marginTop: 16,
+            paddingTop: 14,
+            borderTop: '1px solid #f1f5f9',
+            flexWrap: 'wrap',
+          }}
+        >
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={currentIndex === 0}
+            onClick={handleGoBack}
+            title="Quay lại câu trước (phím mũi tên Trái ←)"
+          >
+            <ChevronLeft size={16} /> Câu trước (←)
+          </button>
+
+          <span className="kbd-hint" style={{ fontSize: 12.5, color: '#94a3b8' }}>
+            {!isSubmitted
+              ? 'Phím 1–4 hoặc A–D chọn nhanh • ← quay lại câu trước'
+              : '← xem lại câu trước • Enter / → qua câu tiếp'}
+          </span>
+
+          <button
+            type="button"
+            className="btn btn-soft-primary btn-sm"
+            disabled={!canJumpForward}
+            onClick={handleContinue}
+            title="Sang câu tiếp theo (Enter hoặc mũi tên Phải →)"
+          >
+            {currentIndex + 1 >= queue.length ? 'Hoàn thành phiên' : 'Câu tiếp (→)'}{' '}
+            <ChevronRight size={16} />
+          </button>
+        </div>
 
         {isSubmitted && (
           <ExplanationCard
