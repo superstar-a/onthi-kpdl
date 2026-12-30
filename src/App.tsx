@@ -3,21 +3,33 @@ import {
   BookOpen,
   Brain,
   ClipboardCheck,
+  Cloud,
+  CloudOff,
   GraduationCap,
   LayoutDashboard,
+  LogIn,
+  LogOut,
+  RefreshCw,
 } from 'lucide-react';
 import { AppTab, ChapterId } from './types';
 import { ALL_QUESTIONS } from './data';
 import { StudyModeType } from './utils/adaptiveEngine';
+import { useAuth } from './hooks/useAuth';
 import { useStudyStore } from './hooks/useStudyStore';
 import { DashboardView } from './components/DashboardView';
 import { StudyLaunchRequest, StudyView } from './components/StudyView';
 import { ExamView } from './components/ExamView';
 import { GuideView } from './components/GuideView';
+import { AuthModal } from './components/AuthModal';
 
 export const App: React.FC = () => {
+  const { user, isSupabaseConfigured, signIn, signUp, signOut } = useAuth();
+
   const {
     state,
+    syncStatus,
+    syncError,
+    syncWithCloud,
     recordAnswer,
     markQuestionNeedsReview,
     recordExamResult,
@@ -26,11 +38,12 @@ export const App: React.FC = () => {
     resetChapterProgress,
     resetAllProgress,
     importStateJson,
-  } = useStudyStore();
+  } = useStudyStore(user);
 
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [studyLaunch, setStudyLaunch] = useState<StudyLaunchRequest | null>(null);
   const [guideChapter, setGuideChapter] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const weakCount = useMemo(
     () =>
@@ -64,6 +77,12 @@ export const App: React.FC = () => {
     setGuideChapter(chapterId ?? null);
     setActiveTab('guide');
   };
+
+  const userDisplayLabel =
+    (typeof user?.user_metadata?.display_name === 'string' &&
+      user.user_metadata.display_name) ||
+    user?.email?.split('@')[0] ||
+    'Tài khoản';
 
   return (
     <div className="app-shell">
@@ -110,6 +129,64 @@ export const App: React.FC = () => {
               <BookOpen size={16} /> Cẩm nang & Tự luận
             </button>
           </nav>
+
+          {/* CLOUD SYNC & AUTH BAR */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {!isSupabaseConfigured ? (
+              <span
+                className="badge badge-neutral"
+                title="Chưa cấu hình VITE_SUPABASE_URL — đang lưu cục bộ trên trình duyệt"
+              >
+                <CloudOff size={13} /> Lưu cục bộ
+              </span>
+            ) : user ? (
+              <>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    syncStatus === 'error'
+                      ? 'btn-soft-danger'
+                      : syncStatus === 'synced'
+                      ? 'btn-soft-primary'
+                      : 'btn-outline'
+                  }`}
+                  onClick={() => void syncWithCloud()}
+                  title={
+                    syncError
+                      ? `Lỗi đồng bộ: ${syncError} (bấm để thử lại)`
+                      : `Đang đăng nhập: ${user.email} — bấm để đồng bộ ngay`
+                  }
+                >
+                  {syncStatus === 'syncing' ? (
+                    <RefreshCw size={14} />
+                  ) : (
+                    <Cloud size={14} />
+                  )}
+                  <span style={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {userDisplayLabel}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => void signOut()}
+                  title="Đăng xuất"
+                  aria-label="Đăng xuất"
+                  style={{ padding: '6px 8px' }}
+                >
+                  <LogOut size={15} />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-soft-primary btn-sm"
+                onClick={() => setAuthModalOpen(true)}
+              >
+                <LogIn size={14} /> Đăng nhập Cloud
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -150,6 +227,13 @@ export const App: React.FC = () => {
 
         {activeTab === 'guide' && <GuideView initialChapterId={guideChapter} />}
       </main>
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSignIn={signIn}
+        onSignUp={signUp}
+      />
     </div>
   );
 };

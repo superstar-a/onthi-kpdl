@@ -165,8 +165,12 @@ export const ExamView: React.FC<ExamViewProps> = ({
     });
 
     const elapsed = Math.max(1, totalDurationSec - secondsLeft);
+    const examId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `exam-${Date.now()}`;
     const record: ExamRecord = {
-      id: `exam-${Date.now()}`,
+      id: examId,
       mode: examTitle,
       date: Date.now(),
       totalQuestions: examQuestions.length,
