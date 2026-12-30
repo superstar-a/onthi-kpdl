@@ -403,8 +403,6 @@ export function useStudyStore(user: User | null) {
         );
         if (!isCorrect && wrongOptionText) {
           updatedProg.lastWrongOptionText = wrongOptionText;
-        } else if (isCorrect && !markedConfused) {
-          updatedProg.lastWrongOptionText = undefined;
         }
         computedProgress = updatedProg;
 
@@ -529,8 +527,6 @@ export function useStudyStore(user: User | null) {
           );
           if (!res.isCorrect && res.wrongOptionText) {
             updated.lastWrongOptionText = res.wrongOptionText;
-          } else if (res.isCorrect) {
-            updated.lastWrongOptionText = undefined;
           }
           nextProgress[qId] = updated;
           touchedProgress.push(updated);

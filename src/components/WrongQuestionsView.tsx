@@ -32,6 +32,7 @@ export const WrongQuestionsView: React.FC<WrongQuestionsViewProps> = ({
   onStartSmartStudy,
 }) => {
   const [filterChapter, setFilterChapter] = useState<'all' | ChapterId>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'unfixed' | 'fixed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
@@ -46,18 +47,31 @@ export const WrongQuestionsView: React.FC<WrongQuestionsViewProps> = ({
           (item.progress.level === 'struggling' || item.progress.needsReview)
       )
       .sort((a, b) => {
+        // Ưu tiên câu chưa sửa đúng (streak === 0) lên trước, sau đó theo số lần sai
+        const aUnfixed = (a.progress?.streak ?? 0) === 0 ? 1 : 0;
+        const bUnfixed = (b.progress?.streak ?? 0) === 0 ? 1 : 0;
+        if (bUnfixed !== aUnfixed) return bUnfixed - aUnfixed;
         const wrongDiff = (b.progress?.wrongCount ?? 0) - (a.progress?.wrongCount ?? 0);
         if (wrongDiff !== 0) return wrongDiff;
         return (b.progress?.lastAttemptAt ?? 0) - (a.progress?.lastAttemptAt ?? 0);
       });
   }, [state.progress]);
 
+  const unfixedCount = useMemo(
+    () => wrongItems.filter((it) => (it.progress?.streak ?? 0) === 0).length,
+    [wrongItems]
+  );
+  const fixedSavedCount = wrongItems.length - unfixedCount;
+
   const filteredItems = useMemo(() => {
     const qLower = searchQuery.trim().toLowerCase();
-    return wrongItems.filter(({ question }) => {
+    return wrongItems.filter(({ question, progress }) => {
       if (filterChapter !== 'all' && question.chapter !== filterChapter) {
         return false;
       }
+      const isFixed = (progress?.streak ?? 0) > 0;
+      if (filterStatus === 'unfixed' && isFixed) return false;
+      if (filterStatus === 'fixed' && !isFixed) return false;
       if (!qLower) return true;
       return (
         question.question.toLowerCase().includes(qLower) ||
@@ -65,7 +79,7 @@ export const WrongQuestionsView: React.FC<WrongQuestionsViewProps> = ({
         question.tags.some((t) => t.toLowerCase().includes(qLower))
       );
     });
-  }, [wrongItems, filterChapter, searchQuery]);
+  }, [wrongItems, filterChapter, filterStatus, searchQuery]);
 
   const chapterCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -145,8 +159,9 @@ export const WrongQuestionsView: React.FC<WrongQuestionsViewProps> = ({
               </h2>
             </div>
             <p style={{ margin: 0, fontSize: 13.5, color: '#7f1d1d' }}>
-              Tất cả câu bạn làm sai trong lúc học hoặc thi thử đều tự động gom về đây (sắp xếp câu
-              sai nhiều nhất lên đầu).
+              Mọi câu bạn từng làm sai đều được <strong>lưu lại cố định tại đây</strong> (kể cả sau
+              khi bạn đã sửa đúng lại trong phiên học) để tiện ôn lại — chỉ biến mất khi bạn tự bấm{' '}
+              <em>"Đã hiểu — Bỏ khỏi mục sai"</em>.
             </p>
           </div>
 
@@ -211,6 +226,36 @@ export const WrongQuestionsView: React.FC<WrongQuestionsViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
+        </div>
+
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%' }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${
+              filterStatus === 'all' ? 'btn-soft-primary' : 'btn-outline'
+            }`}
+            onClick={() => setFilterStatus('all')}
+          >
+            Tất cả trạng thái ({wrongItems.length})
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${
+              filterStatus === 'unfixed' ? 'btn-soft-danger' : 'btn-outline'
+            }`}
+            onClick={() => setFilterStatus('unfixed')}
+          >
+            Chưa sửa đúng ({unfixedCount})
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${
+              filterStatus === 'fixed' ? 'btn-soft-warning' : 'btn-outline'
+            }`}
+            onClick={() => setFilterStatus('fixed')}
+          >
+            Đã sửa đúng — lưu ôn ({fixedSavedCount})
+          </button>
         </div>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -279,8 +324,15 @@ export const WrongQuestionsView: React.FC<WrongQuestionsViewProps> = ({
                       }}
                     >
                       <span className="badge badge-danger">
-                        <XCircle size={12} /> Sai {progress?.wrongCount ?? 1} lần
+                        <XCircle size={12} /> Từng sai {progress?.wrongCount ?? 1} lần
                       </span>
+                      {(progress?.streak ?? 0) > 0 ? (
+                        <span className="badge badge-success">
+                          <CheckCircle2 size={12} /> Đã sửa đúng (chuỗi {progress?.streak}) • Lưu ôn
+                        </span>
+                      ) : (
+                        <span className="badge badge-warning">Chưa sửa đúng</span>
+                      )}
                       <span
                         className="badge"
                         style={{
