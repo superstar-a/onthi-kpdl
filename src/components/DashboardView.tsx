@@ -29,6 +29,7 @@ import {
 interface DashboardViewProps {
   state: UserState;
   onStartStudy: (mode: StudyModeType, chapterId?: ChapterId) => void;
+  onGoWrongTab: () => void;
   onGoExam: () => void;
   onGoGuide: (chapterId?: string) => void;
   onUpdateSettings: (patch: Partial<UserState['settings']>) => void;
@@ -40,6 +41,7 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   state,
   onStartStudy,
+  onGoWrongTab,
   onGoExam,
   onGoGuide,
   onUpdateSettings,
@@ -173,9 +175,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   className="btn hero-btn-alert"
-                  onClick={() => onStartStudy('retry_weak')}
+                  onClick={onGoWrongTab}
                 >
-                  <AlertCircle size={17} /> Luyện ngay {summary.totalWeak} câu hay sai
+                  <AlertCircle size={17} /> Xem Mục đã sai ({summary.totalWeak} câu)
                 </button>
               )}
               <button
@@ -294,7 +296,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        <div className="card stat-card">
+        <div
+          className="card stat-card card-hover"
+          style={{ cursor: 'pointer' }}
+          onClick={onGoWrongTab}
+          title="Bấm để mở Mục đã sai"
+        >
           <div className="stat-icon" style={{ background: '#fef2f2', color: '#dc2626' }}>
             <AlertCircle size={22} />
           </div>
@@ -302,7 +309,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="stat-value" style={{ color: '#dc2626' }}>
               {summary.totalWeak}
             </div>
-            <div className="stat-label">Đang sai / cần làm lại</div>
+            <div className="stat-label">Mục đã sai (bấm để xem lại)</div>
           </div>
         </div>
 
