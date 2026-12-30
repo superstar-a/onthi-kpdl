@@ -90,7 +90,8 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
             </div>
             {!reviewOnly && !isCorrect && willRetryInSession && (
               <div style={{ fontSize: 12.5, color: '#b91c1c', marginTop: 2 }}>
-                Hệ thống đã đưa câu này vào hàng đợi làm lại sau 2–3 câu nữa (đáp án sẽ xáo trộn mới).
+                Đã lưu cố định vào <strong>Mục đã sai</strong> và xếp làm lại sau 2–3 câu nữa (kể
+                cả khi sửa đúng lại, câu vẫn được giữ trong Mục đã sai để bạn ôn lại sau).
               </div>
             )}
             {!reviewOnly && isCorrect && !isMasteredNow && newStreak > 0 && (

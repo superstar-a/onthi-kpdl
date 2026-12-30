@@ -120,7 +120,8 @@ export function computeNextProgress(
     correctCount: base.correctCount + 1,
     streak: nextStreak,
     level: isMastered ? 'mastered' : 'learning',
-    needsReview: false,
+    // Giữ nguyên needsReview = true nếu câu từng sai để luôn lưu trong Mục đã sai cho tới khi người dùng tự bấm bỏ
+    needsReview: base.needsReview,
     lastAttemptAt: now,
     nextDueAt: now + intervalHours * 3600 * 1000,
   };
@@ -262,10 +263,10 @@ export function buildAdaptiveStudyQueue(
     const lvl = getQuestionLevel(p);
     let score = 0;
 
-    if (lvl === 'struggling' || p?.needsReview) {
+    if (lvl === 'struggling') {
       score += 120 + (p?.wrongCount ?? 1) * 15 + (p?.confusedCount ?? 0) * 12;
     } else if (lvl === 'learning') {
-      score += 65 + (p && p.nextDueAt <= now ? 25 : 0);
+      score += 65 + (p?.needsReview ? 20 : 0) + (p && p.nextDueAt <= now ? 25 : 0);
     } else if (lvl === 'new') {
       score += 55 + (q.examFocus ? 18 : 0);
     } else {
